@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DividiSpese - Divisione Spese di Gruppo</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        
+        h1 {
+            color: #333;
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+        
+        .subtitle {
+            color: #666;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 500;
+        }
+        
+        input[type="text"],
+        input[type="number"] {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+        
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .join-section {
+            margin-top: 30px;
+            padding-top: 30px;
+            border-top: 2px solid #f0f0f0;
+        }
+        
+        .join-section h2 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 1.3em;
+        }
+        
+        .error {
+            background: #fee;
+            color: #c00;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .success {
+            background: #efe;
+            color: #0a0;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+        
+        .success a {
+            color: #0a0;
+            font-weight: bold;
+            word-break: break-all;
+        }
+        
+        .info-box {
+            background: #f8f9ff;
+            border-left: 4px solid #667eea;
+            padding: 15px;
+            margin-top: 20px;
+            border-radius: 0 10px 10px 0;
+        }
+        
+        .info-box h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 1em;
+        }
+        
+        .info-box p {
+            color: #666;
+            font-size: 0.9em;
+            line-height: 1.5;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>💰 DividiSpese</h1>
+        <p class="subtitle">Gestisci le spese del tuo gruppo in modo semplice</p>
+        
+        <div class="error" id="error"></div>
+        <div class="success" id="success"></div>
+        
+        <form id="createForm">
+            <div class="form-group">
+                <label for="groupName">Nome del Gruppo</label>
+                <input type="text" id="groupName" placeholder="Es. Vacanze, Appartamento, Cena..." required>
+            </div>
+            
+            <div class="form-group">
+                <label for="memberName">Il tuo Nome</label>
+                <input type="text" id="memberName" placeholder="Come vuoi apparire nel gruppo" required>
+            </div>
+            
+            <button type="submit">Crea Nuovo Gruppo</button>
+        </form>
+        
+        <div class="join-section">
+            <h2>📩 Hai un invito?</h2>
+            <div class="form-group">
+                <label for="joinGroupId">ID Gruppo o Link</label>
+                <input type="text" id="joinGroupId" placeholder="Incolla l'ID del gruppo o il link">
+            </div>
+            
+            <div class="form-group">
+                <label for="joinMemberName">Il tuo Nome</label>
+                <input type="text" id="joinMemberName" placeholder="Come vuoi apparire nel gruppo">
+            </div>
+            
+            <button type="button" onclick="joinGroup()">Entra nel Gruppo</button>
+        </div>
+        
+        <div class="info-box">
+            <h3>🔗 Integrazione con iPhone Shortcuts</h3>
+            <p>Dopo aver creato un gruppo, puoi usare l'endpoint API per aggiungere spese automaticamente tramite Apple Pay e Shortcuts. Configura il tuo shortcut per inviare una richiesta POST all'endpoint <code>/api/expenses</code> con i dati del pagamento.</p>
+        </div>
+    </div>
+    
+    <script>
+        document.getElementById('createForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const groupName = document.getElementById('groupName').value.trim();
+            const memberName = document.getElementById('memberName').value.trim();
+            
+            if (!groupName || !memberName) {
+                showError('Per favore compila tutti i campi');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/groups', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name: groupName,
+                        member: memberName
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    showSuccess(`
+                        <strong>Gruppo creato!</strong><br>
+                        ID Gruppo: <strong>${data.group_id}</strong><br>
+                        Link di invito: <a href="/group/${data.group_id}">${window.location.origin}/group/${data.group_id}</a><br><br>
+                        <small>Usa l'ID gruppo per configurare il tuo shortcut di iPhone</small>
+                    `);
+                    
+                    // Clear form
+                    document.getElementById('groupName').value = '';
+                    document.getElementById('memberName').value = '';
+                } else {
+                    showError(data.error || 'Errore nella creazione del gruppo');
+                }
+            } catch (err) {
+                showError('Errore di connessione: ' + err.message);
+            }
+        });
+        
+        async function joinGroup() {
+            const groupId = document.getElementById('joinGroupId').value.trim();
+            const memberName = document.getElementById('joinMemberName').value.trim();
+            
+            if (!groupId || !memberName) {
+                showError('Per favore inserisci ID gruppo e nome');
+                return;
+            }
+            
+            // Extract group ID from URL if full URL is pasted
+            const extractedId = groupId.match(/group\/([a-zA-Z0-9]+)/)?.[1] || groupId;
+            
+            try {
+                const response = await fetch('/api/join', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        group_id: extractedId,
+                        member_name: memberName
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    window.location.href = `/group/${extractedId}`;
+                } else {
+                    showError(data.error || 'Gruppo non trovato');
+                }
+            } catch (err) {
+                showError('Errore di connessione: ' + err.message);
+            }
+        }
+        
+        function showError(msg) {
+            const el = document.getElementById('error');
+            el.innerHTML = msg;
+            el.style.display = 'block';
+            document.getElementById('success').style.display = 'none';
+        }
+        
+        function showSuccess(msg) {
+            const el = document.getElementById('success');
+            el.innerHTML = msg;
+            el.style.display = 'block';
+            document.getElementById('error').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
