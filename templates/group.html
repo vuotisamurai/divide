@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard Gruppo - DividiSpese</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .header p {
+            color: #666;
+        }
+        
+        .api-info {
+            background: #f8f9ff;
+            border: 2px solid #667eea;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        
+        .api-info code {
+            background: #eee;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-size: 0.9em;
+        }
+        
+        .copy-btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 5px 10px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.85em;
+            margin-left: 10px;
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .stat-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .stat-card h3 {
+            color: #888;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+        
+        .stat-card .value {
+            font-size: 2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .charts-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .chart-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .chart-card h3 {
+            color: #333;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+        
+        .expenses-section {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .expenses-section h3 {
+            color: #333;
+            margin-bottom: 20px;
+        }
+        
+        .expense-list {
+            list-style: none;
+        }
+        
+        .expense-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        
+        .expense-item:last-child {
+            border-bottom: none;
+        }
+        
+        .expense-info {
+            flex: 1;
+        }
+        
+        .expense-vendor {
+            font-weight: 600;
+            color: #333;
+        }
+        
+        .expense-meta {
+            font-size: 0.85em;
+            color: #888;
+            margin-top: 5px;
+        }
+        
+        .expense-amount {
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #667eea;
+        }
+        
+        .member-badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 15px;
+            font-size: 0.8em;
+            font-weight: 500;
+            margin-left: 10px;
+        }
+        
+        .add-expense-form {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .add-expense-form h3 {
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-size: 0.9em;
+        }
+        
+        .btn-add {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+        
+        .btn-back {
+            display: inline-block;
+            background: #f0f0f0;
+            color: #333;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            margin-bottom: 20px;
+        }
+        
+        @media (max-width: 768px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .form-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <a href="/" class="btn-back">← Torna alla Home</a>
+        
+        <div class="header">
+            <h1 id="groupName">Caricamento...</h1>
+            <p>ID Gruppo: <span id="groupId"></span></p>
+            
+            <div class="api-info">
+                <strong>🔗 Endpoint per iPhone Shortcuts:</strong><br>
+                <code>POST /api/expenses</code>
+                <button class="copy-btn" onclick="copyEndpoint()">Copia</button>
+                <br><br>
+                <strong>JSON richiesto:</strong><br>
+                <pre style="background: #eee; padding: 10px; border-radius: 5px; overflow-x: auto;">{
+  "group_id": "<span id="apiGroupId"></span>",
+  "vendor": "Nome Venditore",
+  "category": "Food|Transport|Shopping|Other",
+  "amount": 10.50,
+  "member": "Nome Membro"
+}</pre>
+            </div>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card">
+                <h3>Totale Speso</h3>
+                <div class="value" id="totalSpent">€0.00</div>
+            </div>
+            <div class="stat-card">
+                <h3>Membri</h3>
+                <div class="value" id="memberCount">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Spese Totali</h3>
+                <div class="value" id="expenseCount">0</div>
+            </div>
+            <div class="stat-card">
+                <h3>Media per Membro</h3>
+                <div class="value" id="avgPerMember">€0.00</div>
+            </div>
+        </div>
+        
+        <div class="add-expense-form">
+            <h3>➕ Aggiungi Spesa Manualmente</h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Venditore</label>
+                    <input type="text" id="expVendor" placeholder="Es. Esselunga, Benzinaio...">
+                </div>
+                <div class="form-group">
+                    <label>Categoria</label>
+                    <select id="expCategory">
+                        <option value="Food">Cibo</option>
+                        <option value="Transport">Trasporti</option>
+                        <option value="Shopping">Shopping</option>
+                        <option value="Entertainment">Intrattenimento</option>
+                        <option value="Utilities">Bollette</option>
+                        <option value="Other">Altro</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Importo (€)</label>
+                    <input type="number" id="expAmount" step="0.01" placeholder="0.00">
+                </div>
+                <div class="form-group">
+                    <label>Membro</label>
+                    <select id="expMember"></select>
+                </div>
+            </div>
+            <button class="btn-add" onclick="addExpense()">Aggiungi Spesa</button>
+        </div>
+        
+        <div class="charts-grid">
+            <div class="chart-card">
+                <h3>🥧 Spese per Membro</h3>
+                <div class="chart-container">
+                    <canvas id="memberChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3>📊 Spese per Categoria</h3>
+                <div class="chart-container">
+                    <canvas id="categoryChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3>📈 Andamento Giornaliero</h3>
+                <div class="chart-container">
+                    <canvas id="dailyChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="chart-card">
+                <h3>🏷️ Categorie per Membro</h3>
+                <div class="chart-container">
+                    <canvas id="memberCategoryChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="expenses-section">
+            <h3>📝 Storico Spese</h3>
+            <ul class="expense-list" id="expenseList"></ul>
+        </div>
+    </div>
+    
+    <script>
+        const GROUP_ID = '{{ group_id }}';
+        let memberChart, categoryChart, dailyChart, memberCategoryChart;
+        
+        // Color palette for charts
+        const colors = [
+            '#667eea', '#764ba2', '#f093fb', '#f5576c', 
+            '#4facfe', '#00f2fe', '#43e97b', '#38f9d7',
+            '#fa709a', '#fee140', '#30cfd0', '#330867'
+        ];
+        
+        async function loadData() {
+            try {
+                const [groupRes, statsRes] = await Promise.all([
+                    fetch(`/api/groups/${GROUP_ID}/expenses`),
+                    fetch(`/api/groups/${GROUP_ID}/stats`)
+                ]);
+                
+                const groupData = await groupRes.json();
+                const statsData = await statsRes.json();
+                
+                if (groupData.error) {
+                    alert('Gruppo non trovato');
+                    window.location.href = '/';
+                    return;
+                }
+                
+                // Update header
+                document.getElementById('groupName').textContent = groupData.group.name;
+                document.getElementById('groupId').textContent = GROUP_ID;
+                document.getElementById('apiGroupId').textContent = GROUP_ID;
+                
+                // Update stats
+                document.getElementById('totalSpent').textContent = `€${statsData.total_spent.toFixed(2)}`;
+                document.getElementById('memberCount').textContent = statsData.member_count;
+                document.getElementById('expenseCount').textContent = statsData.expense_count;
+                document.getElementById('avgPerMember').textContent = `€${statsData.avg_per_member.toFixed(2)}`;
+                
+                // Populate member dropdown
+                const memberSelect = document.getElementById('expMember');
+                memberSelect.innerHTML = '';
+                groupData.group.members.forEach(member => {
+                    const option = document.createElement('option');
+                    option.value = member;
+                    option.textContent = member;
+                    memberSelect.appendChild(option);
+                });
+                
+                // Render charts
+                renderMemberChart(statsData.member_totals);
+                renderCategoryChart(statsData.category_totals);
+                renderDailyChart(statsData.daily_totals);
+                renderMemberCategoryChart(groupData.expenses);
+                
+                // Render expense list
+                renderExpenseList(groupData.expenses);
+                
+            } catch (err) {
+                console.error('Error loading data:', err);
+            }
+        }
+        
+        function renderMemberChart(memberTotals) {
+            const ctx = document.getElementById('memberChart').getContext('2d');
+            
+            if (memberChart) memberChart.destroy();
+            
+            memberChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: Object.keys(memberTotals),
+                    datasets: [{
+                        data: Object.values(memberTotals),
+                        backgroundColor: colors.slice(0, Object.keys(memberTotals).length)
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderCategoryChart(categoryTotals) {
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            
+            if (categoryChart) categoryChart.destroy();
+            
+            const categories = Object.keys(categoryTotals);
+            const values = Object.values(categoryTotals);
+            
+            categoryChart = new Chart(ctx, {
+                type: 'pie',
+                data: {
+                    labels: categories,
+                    datasets: [{
+                        data: values,
+                        backgroundColor: colors.slice(0, categories.length)
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderDailyChart(dailyTotals) {
+            const ctx = document.getElementById('dailyChart').getContext('2d');
+            
+            if (dailyChart) dailyChart.destroy();
+            
+            // Sort by date
+            const sortedDates = Object.keys(dailyTotals).sort();
+            const sortedValues = sortedDates.map(date => dailyTotals[date]);
+            
+            dailyChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: sortedDates,
+                    datasets: [{
+                        label: 'Spese giornaliere',
+                        data: sortedValues,
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderMemberCategoryChart(expenses) {
+            const ctx = document.getElementById('memberCategoryChart').getContext('2d');
+            
+            if (memberCategoryChart) memberCategoryChart.destroy();
+            
+            // Aggregate expenses by member and category
+            const memberCategories = {};
+            const allCategories = new Set();
+            
+            expenses.forEach(exp => {
+                const member = exp.member;
+                const category = exp.category;
+                allCategories.add(category);
+                
+                if (!memberCategories[member]) {
+                    memberCategories[member] = {};
+                }
+                if (!memberCategories[member][category]) {
+                    memberCategories[member][category] = 0;
+                }
+                memberCategories[member][category] += exp.amount;
+            });
+            
+            const members = Object.keys(memberCategories);
+            const categories = Array.from(allCategories);
+            
+            const datasets = members.map((member, index) => ({
+                label: member,
+                data: categories.map(cat => memberCategories[member][cat] || 0),
+                backgroundColor: colors[index],
+                stack: 'Stack 0'
+            }));
+            
+            memberCategoryChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: categories,
+                    datasets: datasets
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        x: {
+                            stacked: true
+                        },
+                        y: {
+                            stacked: true,
+                            beginAtZero: true
+                        }
+                    },
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+        
+        function renderExpenseList(expenses) {
+            const list = document.getElementById('expenseList');
+            list.innerHTML = '';
+            
+            // Sort by date descending
+            const sortedExpenses = [...expenses].sort((a, b) => 
+                new Date(b.date) - new Date(a.date)
+            );
+            
+            sortedExpenses.forEach(exp => {
+                const li = document.createElement('li');
+                li.className = 'expense-item';
+                li.innerHTML = `
+                    <div class="expense-info">
+                        <div class="expense-vendor">${exp.vendor} <span class="member-badge" style="background: ${colors[membersHash(exp.member) % colors.length]}22; color: ${colors[membersHash(exp.member) % colors.length]}">${exp.member}</span></div>
+                        <div class="expense-meta">${exp.category} • ${new Date(exp.date).toLocaleDateString('it-IT')}</div>
+                    </div>
+                    <div class="expense-amount">€${exp.amount.toFixed(2)}</div>
+                `;
+                list.appendChild(li);
+            });
+        }
+        
+        function membersHash(str) {
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) {
+                hash = ((hash << 5) - hash) + str.charCodeAt(i);
+                hash |= 0;
+            }
+            return Math.abs(hash);
+        }
+        
+        async function addExpense() {
+            const vendor = document.getElementById('expVendor').value.trim();
+            const category = document.getElementById('expCategory').value;
+            const amount = parseFloat(document.getElementById('expAmount').value);
+            const member = document.getElementById('expMember').value;
+            
+            if (!vendor || !amount || !member) {
+                alert('Compila tutti i campi');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/expenses', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        group_id: GROUP_ID,
+                        vendor: vendor,
+                        category: category,
+                        amount: amount,
+                        member: member
+                    })
+                });
+                
+                if (response.ok) {
+                    // Clear form
+                    document.getElementById('expVendor').value = '';
+                    document.getElementById('expAmount').value = '';
+                    
+                    // Reload data
+                    loadData();
+                } else {
+                    const data = await response.json();
+                    alert('Errore: ' + data.error);
+                }
+            } catch (err) {
+                alert('Errore di connessione: ' + err.message);
+            }
+        }
+        
+        function copyEndpoint() {
+            const endpoint = `${window.location.origin}/api/expenses`;
+            navigator.clipboard.writeText(endpoint).then(() => {
+                alert('Endpoint copiato!');
+            });
+        }
+        
+        // Load data on page load
+        loadData();
+        
+        // Auto-refresh every 10 seconds
+        setInterval(loadData, 10000);
+    </script>
+</body>
+</html>
